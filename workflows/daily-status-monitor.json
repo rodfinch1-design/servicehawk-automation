@@ -1,0 +1,517 @@
+{
+ "name": "F - ServiceHawk Daily Status Monitor",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "triggerAtHour": 14
+      }
+     ]
+    }
+   },
+   "id": "f0a1b2c3-0001-4000-8555-010000001",
+   "name": "Daily 9AM EST",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    304
+   ]
+  },
+  {
+   "parameters": {
+    "url": "https://services.leadconnectorhq.com/contacts/",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "locationId",
+       "value": "REDACTED_ID"
+      },
+      {
+       "name": "query",
+       "value": "tag:intake-pending"
+      },
+      {
+       "name": "limit",
+       "value": "100"
+      }
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "REDACTED_TOKEN"
+      },
+      {
+       "name": "Version",
+       "value": "2021-07-28"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "f0a1b2c3-0001-4000-8555-010000002",
+   "name": "Get Pending Leads",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    288,
+    112
+   ]
+  },
+  {
+   "parameters": {
+    "url": "https://services.leadconnectorhq.com/contacts/",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "locationId",
+       "value": "REDACTED_ID"
+      },
+      {
+       "name": "query",
+       "value": "tag:outreach-sent"
+      },
+      {
+       "name": "limit",
+       "value": "100"
+      }
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "REDACTED_TOKEN"
+      },
+      {
+       "name": "Version",
+       "value": "2021-07-28"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "f0a1b2c3-0001-4000-8555-010000003",
+   "name": "Get Outreach Sent",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    288,
+    304
+   ]
+  },
+  {
+   "parameters": {
+    "url": "https://services.leadconnectorhq.com/contacts/",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "locationId",
+       "value": "REDACTED_ID"
+      },
+      {
+       "name": "query",
+       "value": "tag:onboarding-sent"
+      },
+      {
+       "name": "limit",
+       "value": "100"
+      }
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "REDACTED_TOKEN"
+      },
+      {
+       "name": "Version",
+       "value": "2021-07-28"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "f0a1b2c3-0001-4000-8555-010000004",
+   "name": "Get Onboarding Sent",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    288,
+    512
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const now = new Date();\nconst TWO_HOURS = 2 * 60 * 60 * 1000;\nconst TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;\nconst SEVENTY_TWO_HOURS = 72 * 60 * 60 * 1000;\n\n// Gather data from the three HTTP requests\nconst pendingData = $input.all().find(item => item.json._inputNodeName === 'Get Pending Leads') || $items('Get Pending Leads')[0];\nconst outreachData = $input.all().find(item => item.json._inputNodeName === 'Get Outreach Sent') || $items('Get Outreach Sent')[0];\nconst onboardingData = $input.all().find(item => item.json._inputNodeName === 'Get Onboarding Sent') || $items('Get Onboarding Sent')[0];\n\nconst pendingContacts = (pendingData?.json?.contacts || pendingData?.json?.body?.contacts || []);\nconst outreachContacts = (outreachData?.json?.contacts || outreachData?.json?.body?.contacts || []);\nconst onboardingContacts = (onboardingData?.json?.contacts || onboardingData?.json?.body?.contacts || []);\n\n// Analyze stalled pending leads (stuck > 2 hours)\nconst stalledLeads = pendingContacts.filter(c => {\n  const created = new Date(c.dateAdded || c.createdAt || c.dateCreated);\n  return (now - created) > TWO_HOURS;\n}).map(c => ({\n  id: c.id,\n  name: (c.firstName || '') + ' ' + (c.lastName || ''),\n  email: c.email || 'N/A',\n  phone: c.phone || 'N/A',\n  dateAdded: c.dateAdded || c.createdAt || c.dateCreated,\n  hoursStalled: Math.round((now - new Date(c.dateAdded || c.createdAt || c.dateCreated)) / (60 * 60 * 1000)),\n  ghlLink: 'https://app.gohighlevel.com/v2/location/REDACTED_ID/contacts/detail/' + c.id\n}));\n\n// Analyze outreach waiting > 24 hours\nconst awaitingOutreach = outreachContacts.filter(c => {\n  const updated = new Date(c.dateUpdated || c.dateAdded || c.createdAt);\n  return (now - updated) > TWENTY_FOUR_HOURS;\n}).map(c => ({\n  id: c.id,\n  name: (c.firstName || '') + ' ' + (c.lastName || ''),\n  email: c.email || 'N/A',\n  phone: c.phone || 'N/A',\n  dateUpdated: c.dateUpdated || c.dateAdded,\n  hoursWaiting: Math.round((now - new Date(c.dateUpdated || c.dateAdded || c.createdAt)) / (60 * 60 * 1000)),\n  ghlLink: 'https://app.gohighlevel.com/v2/location/REDACTED_ID/contacts/detail/' + c.id\n}));\n\n// Analyze onboarding waiting > 72 hours\nconst awaitingOnboarding = onboardingContacts.filter(c => {\n  const updated = new Date(c.dateUpdated || c.dateAdded || c.createdAt);\n  return (now - updated) > SEVENTY_TWO_HOURS;\n}).map(c => ({\n  id: c.id,\n  name: (c.firstName || '') + ' ' + (c.lastName || ''),\n  email: c.email || 'N/A',\n  phone: c.phone || 'N/A',\n  dateUpdated: c.dateUpdated || c.dateAdded,\n  hoursWaiting: Math.round((now - new Date(c.dateUpdated || c.dateAdded || c.createdAt)) / (60 * 60 * 1000)),\n  ghlLink: 'https://app.gohighlevel.com/v2/location/REDACTED_ID/contacts/detail/' + c.id\n}));\n\n// Recently onboarded (within 24h) - contacts in onboarding that responded quickly\nconst recentlyOnboarded = onboardingContacts.filter(c => {\n  const updated = new Date(c.dateUpdated || c.dateAdded || c.createdAt);\n  return (now - updated) <= TWENTY_FOUR_HOURS;\n}).map(c => ({\n  id: c.id,\n  name: (c.firstName || '') + ' ' + (c.lastName || ''),\n  ghlLink: 'https://app.gohighlevel.com/v2/location/REDACTED_ID/contacts/detail/' + c.id\n}));\n\nconst issueCount = stalledLeads.length + awaitingOutreach.length + awaitingOnboarding.length;\nconst needsAttention = issueCount > 0;\n\nconst todayStr = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/New_York' });\n\nreturn [{\n  json: {\n    todayStr,\n    needsAttention,\n    issueCount,\n    stalledLeads,\n    stalledLeadsCount: stalledLeads.length,\n    awaitingOutreach,\n    awaitingOutreachCount: awaitingOutreach.length,\n    awaitingOnboarding,\n    awaitingOnboardingCount: awaitingOnboarding.length,\n    recentlyOnboarded,\n    recentlyOnboardedCount: recentlyOnboarded.length,\n    totalPending: pendingContacts.length,\n    totalOutreach: outreachContacts.length,\n    totalOnboarding: onboardingContacts.length\n  }\n}];"
+   },
+   "id": "f0a1b2c3-0001-4000-8555-010000005",
+   "name": "Analyze Status",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    656,
+    304
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict"
+     },
+     "conditions": [
+      {
+       "id": "cond-issues",
+       "leftValue": "={{ $json.needsAttention }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "equals",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "f0a1b2c3-0001-4000-8555-010000006",
+   "name": "Any Issues?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    800,
+    304
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const d = $input.first().json;\n\nfunction contactRow(c) {\n  return `<tr>\n    <td style=\"padding:8px 12px;border-bottom:1px solid #eee;\"><a href=\"${c.ghlLink}\" style=\"color:#2563eb;text-decoration:none;\">${c.name.trim() || 'Unknown'}</a></td>\n    <td style=\"padding:8px 12px;border-bottom:1px solid #eee;\">${c.email}</td>\n    <td style=\"padding:8px 12px;border-bottom:1px solid #eee;\">${c.phone}</td>\n    <td style=\"padding:8px 12px;border-bottom:1px solid #eee;\">${c.hoursStalled || c.hoursWaiting || '-'}h</td>\n  </tr>`;\n}\n\nfunction buildTable(contacts, timeLabel) {\n  if (!contacts.length) return '<p style=\"color:#6b7280;padding:8px 0;\">None</p>';\n  return `<table style=\"width:100%;border-collapse:collapse;font-size:14px;\">\n    <thead><tr style=\"background:#f9fafb;\">\n      <th style=\"padding:8px 12px;text-align:left;border-bottom:2px solid #e5e7eb;\">Name</th>\n      <th style=\"padding:8px 12px;text-align:left;border-bottom:2px solid #e5e7eb;\">Email</th>\n      <th style=\"padding:8px 12px;text-align:left;border-bottom:2px solid #e5e7eb;\">Phone</th>\n      <th style=\"padding:8px 12px;text-align:left;border-bottom:2px solid #e5e7eb;\">${timeLabel}</th>\n    </tr></thead>\n    <tbody>${contacts.map(c => contactRow(c)).join('')}</tbody>\n  </table>`;\n}\n\nfunction onboardedList(contacts) {\n  if (!contacts.length) return '<p style=\"color:#6b7280;padding:8px 0;\">None in last 24h</p>';\n  return '<ul style=\"margin:0;padding-left:20px;\">' + contacts.map(c =>\n    `<li style=\"padding:4px 0;\"><a href=\"${c.ghlLink}\" style=\"color:#2563eb;text-decoration:none;\">${c.name.trim() || 'Unknown'}</a></li>`\n  ).join('') + '</ul>';\n}\n\nconst html = `<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"></head>\n<body style=\"margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;\">\n<div style=\"max-width:680px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.1);\">\n\n  <!-- Header -->\n  <div style=\"background:linear-gradient(135deg,#1e3a5f 0%,#2563eb 100%);padding:28px 32px;\">\n    <h1 style=\"margin:0;color:#fff;font-size:22px;font-weight:700;\">ServiceHawk AI Daily Report</h1>\n    <p style=\"margin:6px 0 0;color:#93c5fd;font-size:14px;\">${d.todayStr}</p>\n  </div>\n\n  <!-- Alert Banner -->\n  <div style=\"background:#fef2f2;border-left:4px solid #ef4444;padding:16px 32px;margin:0;\">\n    <p style=\"margin:0;color:#991b1b;font-size:15px;font-weight:600;\">&#9888; ${d.issueCount} item${d.issueCount !== 1 ? 's' : ''} need${d.issueCount === 1 ? 's' : ''} your attention</p>\n  </div>\n\n  <div style=\"padding:24px 32px;\">\n\n    <!-- Summary Stats -->\n    <div style=\"display:flex;gap:12px;margin-bottom:24px;\">\n      <div style=\"flex:1;background:#fef2f2;border-radius:8px;padding:14px;text-align:center;\">\n        <div style=\"font-size:28px;font-weight:700;color:#dc2626;\">${d.stalledLeadsCount}</div>\n        <div style=\"font-size:12px;color:#991b1b;margin-top:2px;\">Stalled Leads</div>\n      </div>\n      <div style=\"flex:1;background:#fefce8;border-radius:8px;padding:14px;text-align:center;\">\n        <div style=\"font-size:28px;font-weight:700;color:#ca8a04;\">${d.awaitingOutreachCount}</div>\n        <div style=\"font-size:12px;color:#854d0e;margin-top:2px;\">Awaiting Outreach</div>\n      </div>\n      <div style=\"flex:1;background:#fff7ed;border-radius:8px;padding:14px;text-align:center;\">\n        <div style=\"font-size:28px;font-weight:700;color:#ea580c;\">${d.awaitingOnboardingCount}</div>\n        <div style=\"font-size:12px;color:#9a3412;margin-top:2px;\">Awaiting Onboarding</div>\n      </div>\n      <div style=\"flex:1;background:#f0fdf4;border-radius:8px;padding:14px;text-align:center;\">\n        <div style=\"font-size:28px;font-weight:700;color:#16a34a;\">${d.recentlyOnboardedCount}</div>\n        <div style=\"font-size:12px;color:#166534;margin-top:2px;\">Onboarded (24h)</div>\n      </div>\n    </div>\n\n    <!-- Stalled Leads -->\n    <h2 style=\"font-size:16px;color:#1e3a5f;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-top:28px;\">Stalled Leads <span style=\"color:#6b7280;font-weight:400;\">(pending &gt; 2 hours)</span></h2>\n    ${buildTable(d.stalledLeads, 'Stalled')}\n\n    <!-- Awaiting Outreach Response -->\n    <h2 style=\"font-size:16px;color:#1e3a5f;border-bottom:2px solid #ca8a04;padding-bottom:8px;margin-top:28px;\">Awaiting Outreach Response <span style=\"color:#6b7280;font-weight:400;\">(&gt; 24 hours)</span></h2>\n    ${buildTable(d.awaitingOutreach, 'Waiting')}\n\n    <!-- Awaiting Onboarding Response -->\n    <h2 style=\"font-size:16px;color:#1e3a5f;border-bottom:2px solid #ea580c;padding-bottom:8px;margin-top:28px;\">Awaiting Onboarding Response <span style=\"color:#6b7280;font-weight:400;\">(&gt; 72 hours)</span></h2>\n    ${buildTable(d.awaitingOnboarding, 'Waiting')}\n\n    <!-- Successfully Onboarded -->\n    <h2 style=\"font-size:16px;color:#1e3a5f;border-bottom:2px solid #16a34a;padding-bottom:8px;margin-top:28px;\">Successfully Onboarded (Last 24h)</h2>\n    ${onboardedList(d.recentlyOnboarded)}\n\n  </div>\n\n  <!-- Footer -->\n  <div style=\"background:#f9fafb;padding:16px 32px;border-top:1px solid #e5e7eb;\">\n    <p style=\"margin:0;font-size:12px;color:#9ca3af;\">Pipeline totals: ${d.totalPending} pending | ${d.totalOutreach} in outreach | ${d.totalOnboarding} in onboarding</p>\n    <p style=\"margin:4px 0 0;font-size:12px;color:#9ca3af;\">Generated by ServiceHawk AI Automation</p>\n  </div>\n\n</div>\n</body></html>`;\n\nreturn [{ json: { html, subject: 'ServiceHawk Daily Report \\u2014 ' + d.todayStr + ' \\u2014 ' + d.issueCount + ' items need attention', todayStr: d.todayStr } }];"
+   },
+   "id": "f0a1b2c3-0001-4000-8555-010000007",
+   "name": "Build Report Email",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1088,
+    160
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://172.20.0.1:7899/",
+    "sendBody": true,
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "to",
+       "value": "operator@example.com"
+      },
+      {
+       "name": "from",
+       "value": "reports@example.com"
+      },
+      {
+       "name": "subject",
+       "value": "={{ $json.subject }}"
+      },
+      {
+       "name": "html",
+       "value": "={{ $json.html }}"
+      }
+     ]
+    },
+    "options": {
+     "timeout": 15000
+    }
+   },
+   "id": "f0a1b2c3-0001-4000-8555-010000008",
+   "name": "Send Alert Email",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1344,
+    160
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const d = $input.first().json;\n\nconst html = `<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"></head>\n<body style=\"margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;\">\n<div style=\"max-width:680px;margin:20px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.1);\">\n\n  <!-- Header -->\n  <div style=\"background:linear-gradient(135deg,#1e3a5f 0%,#2563eb 100%);padding:28px 32px;\">\n    <h1 style=\"margin:0;color:#fff;font-size:22px;font-weight:700;\">ServiceHawk AI Daily Report</h1>\n    <p style=\"margin:6px 0 0;color:#93c5fd;font-size:14px;\">${d.todayStr}</p>\n  </div>\n\n  <!-- All Clear Banner -->\n  <div style=\"background:#f0fdf4;border-left:4px solid #16a34a;padding:16px 32px;margin:0;\">\n    <p style=\"margin:0;color:#166534;font-size:15px;font-weight:600;\">&#10003; All systems running smoothly &mdash; no items need attention</p>\n  </div>\n\n  <div style=\"padding:24px 32px;\">\n\n    <div style=\"display:flex;gap:12px;margin-bottom:24px;\">\n      <div style=\"flex:1;background:#f0fdf4;border-radius:8px;padding:14px;text-align:center;\">\n        <div style=\"font-size:28px;font-weight:700;color:#16a34a;\">0</div>\n        <div style=\"font-size:12px;color:#166534;margin-top:2px;\">Issues</div>\n      </div>\n      <div style=\"flex:1;background:#eff6ff;border-radius:8px;padding:14px;text-align:center;\">\n        <div style=\"font-size:28px;font-weight:700;color:#2563eb;\">${d.totalPending}</div>\n        <div style=\"font-size:12px;color:#1e40af;margin-top:2px;\">Pending</div>\n      </div>\n      <div style=\"flex:1;background:#eff6ff;border-radius:8px;padding:14px;text-align:center;\">\n        <div style=\"font-size:28px;font-weight:700;color:#2563eb;\">${d.totalOutreach}</div>\n        <div style=\"font-size:12px;color:#1e40af;margin-top:2px;\">In Outreach</div>\n      </div>\n      <div style=\"flex:1;background:#eff6ff;border-radius:8px;padding:14px;text-align:center;\">\n        <div style=\"font-size:28px;font-weight:700;color:#2563eb;\">${d.totalOnboarding}</div>\n        <div style=\"font-size:12px;color:#1e40af;margin-top:2px;\">In Onboarding</div>\n      </div>\n    </div>\n\n    <p style=\"color:#374151;font-size:14px;line-height:1.6;\">\n      All leads are progressing through the pipeline within expected timeframes. No stalled leads, no overdue outreach responses, and no pending onboarding issues detected.\n    </p>\n\n    ${d.recentlyOnboardedCount > 0 ? '<p style=\"color:#166534;font-size:14px;\"><strong>' + d.recentlyOnboardedCount + ' client(s)</strong> successfully onboarded in the last 24 hours.</p>' : ''}\n\n  </div>\n\n  <!-- Footer -->\n  <div style=\"background:#f9fafb;padding:16px 32px;border-top:1px solid #e5e7eb;\">\n    <p style=\"margin:0;font-size:12px;color:#9ca3af;\">Pipeline totals: ${d.totalPending} pending | ${d.totalOutreach} in outreach | ${d.totalOnboarding} in onboarding</p>\n    <p style=\"margin:4px 0 0;font-size:12px;color:#9ca3af;\">Generated by ServiceHawk AI Automation</p>\n  </div>\n\n</div>\n</body></html>`;\n\nreturn [{ json: { html, subject: 'ServiceHawk Daily Report \\u2014 ' + d.todayStr + ' \\u2014 All Clear \\u2713', todayStr: d.todayStr } }];"
+   },
+   "id": "f0a1b2c3-0001-4000-8555-010000009",
+   "name": "Build All-Clear Email",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1088,
+    448
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://172.20.0.1:7899/",
+    "sendBody": true,
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "to",
+       "value": "operator@example.com"
+      },
+      {
+       "name": "from",
+       "value": "reports@example.com"
+      },
+      {
+       "name": "subject",
+       "value": "={{ $json.subject }}"
+      },
+      {
+       "name": "html",
+       "value": "={{ $json.html }}"
+      }
+     ]
+    },
+    "options": {
+     "timeout": 15000
+    }
+   },
+   "id": "f0a1b2c3-0001-4000-8555-010000010",
+   "name": "Send All-Clear Email",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1344,
+    448
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "f0a1b2c3-0001-4000-8555-010000011",
+   "name": "Merge",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    496,
+    304
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://localhost:5678/webhook/log-to-clickup",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\n  \"eventType\": \"daily_report\",\n  \"taskName\": \"Daily Report: {{ $json.todayStr }} - Issues Found\",\n  \"description\": \"**Daily status report sent (issues detected)**\\n\\nReport date: {{ $json.todayStr }}\\nAlert email sent to operator@example.com\",\n  \"status\": \"review\",\n  \"priority\": 2,\n  \"tags\": [\"daily-report\", \"issues\"]\n}",
+    "options": {
+     "timeout": 10000
+    }
+   },
+   "id": "clickup-log-f-001",
+   "name": "Log to ClickUp - Alert",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1584,
+    160
+   ],
+   "continueOnFail": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://localhost:5678/webhook/log-to-clickup",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\n  \"eventType\": \"daily_report\",\n  \"taskName\": \"Daily Report: {{ $json.todayStr }} - All Clear\",\n  \"description\": \"**Daily status report sent (all clear)**\\n\\nReport date: {{ $json.todayStr }}\\nNo issues detected. All-clear email sent.\",\n  \"status\": \"complete\",\n  \"priority\": 4,\n  \"tags\": [\"daily-report\", \"all-clear\"]\n}",
+    "options": {
+     "timeout": 10000
+    }
+   },
+   "id": "clickup-log-f-002",
+   "name": "Log to ClickUp - Clear",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1584,
+    448
+   ],
+   "continueOnFail": true,
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Daily 9AM EST": {
+   "main": [
+    [
+     {
+      "node": "Get Pending Leads",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Get Outreach Sent",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Get Onboarding Sent",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Get Pending Leads": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Get Outreach Sent": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Get Onboarding Sent": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 2
+     }
+    ]
+   ]
+  },
+  "Merge": {
+   "main": [
+    [
+     {
+      "node": "Analyze Status",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Analyze Status": {
+   "main": [
+    [
+     {
+      "node": "Any Issues?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Any Issues?": {
+   "main": [
+    [
+     {
+      "node": "Build Report Email",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Build All-Clear Email",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Report Email": {
+   "main": [
+    [
+     {
+      "node": "Send Alert Email",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build All-Clear Email": {
+   "main": [
+    [
+     {
+      "node": "Send All-Clear Email",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Send Alert Email": {
+   "main": [
+    [
+     {
+      "node": "Log to ClickUp - Alert",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Send All-Clear Email": {
+   "main": [
+    [
+     {
+      "node": "Log to ClickUp - Clear",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}

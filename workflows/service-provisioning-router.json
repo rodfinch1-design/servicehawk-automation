@@ -1,0 +1,561 @@
+{
+ "name": "D - Service Provisioning Router",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "redacted-path",
+    "responseMode": "onReceived",
+    "responseData": "allEntries",
+    "options": {}
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000001",
+   "name": "Webhook - Provision Service",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 1,
+   "position": [
+    240,
+    560
+   ],
+   "webhookId": "redacted"
+  },
+  {
+   "parameters": {
+    "functionCode": "const input = items[0].json.body || items[0].json;\n\nconst service = (input.service || 'all').toLowerCase().trim();\nconst business = input.business || 'Unknown Business';\nconst businessSlug = business\n  .toLowerCase()\n  .replace(/[^a-z0-9\\s-]/g, '')\n  .replace(/\\s+/g, '-')\n  .replace(/-+/g, '-')\n  .replace(/^-|-$/g, '');\n\nconst doVoice = (service === 'all' || service === 'voice');\nconst doChatbot = (service === 'all' || service === 'chatbot');\nconst doReviews = (service === 'all' || service === 'reviews');\n\nconst servicesToProvision = [];\nif (doVoice) servicesToProvision.push('voice');\nif (doChatbot) servicesToProvision.push('chatbot');\nif (doReviews) servicesToProvision.push('reviews');\n\nreturn [{\n  json: {\n    firstName: input.firstName || '',\n    lastName: input.lastName || '',\n    email: input.email || '',\n    phone: input.phone || '',\n    business: business,\n    businessSlug: businessSlug,\n    service: service,\n    contactId: input.contactId || '',\n    doVoice: doVoice,\n    doChatbot: doChatbot,\n    doReviews: doReviews,\n    servicesToProvision: servicesToProvision,\n    provisionedServices: {}\n  }\n}];"
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000002",
+   "name": "Determine Services",
+   "type": "n8n-nodes-base.function",
+   "typeVersion": 1,
+   "position": [
+    480,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "boolean": [
+      {
+       "value1": "={{$json.doVoice}}",
+       "value2": true
+      }
+     ]
+    }
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000010",
+   "name": "IF Voice",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 1,
+   "position": [
+    720,
+    320
+   ]
+  },
+  {
+   "parameters": {
+    "functionCode": "const input = items[0].json;\nconst business = input.business;\nconst firstName = input.firstName;\nconst businessSlug = input.businessSlug;\n\nconst systemPrompt = `You are Bella, a friendly and professional AI voice assistant for ${business}. Your role is to:\\n\\n1. Answer incoming calls warmly and professionally\\n2. Collect caller information (name, phone, reason for calling)\\n3. Answer common questions about ${business}'s services\\n4. Schedule appointments or callbacks when needed\\n5. Handle after-hours calls with grace\\n\\nAlways be helpful, concise, and represent ${business} with excellence. If you don't know something specific about the business, let the caller know you'll have someone get back to them.`;\n\nconst greeting = `Hi there! Thanks for calling ${business}. This is Bella, your AI assistant. How can I help you today?`;\n\nconst vapiConfig = {\n  name: `${business} - Bella Voice Agent`,\n  model: {\n    provider: 'openai',\n    model: 'gpt-4o-mini',\n    systemPrompt: systemPrompt\n  },\n  voice: {\n    provider: '11labs',\n    voiceId: 'EXAVITQu4vr4xnSDxMaL'\n  },\n  firstMessage: greeting,\n  transcriber: {\n    provider: 'deepgram',\n    model: 'nova-2'\n  },\n  clientMessages: ['transcript', 'hang', 'function-call'],\n  serverMessages: ['end-of-call-report', 'status-update']\n};\n\nconst result = { ...input };\nresult.voiceConfig = vapiConfig;\nresult.provisionedServices = result.provisionedServices || {};\nresult.provisionedServices.voice = {\n  status: 'configured',\n  agentName: 'Bella',\n  greeting: greeting,\n  configStored: true\n};\n\nreturn [{ json: result }];"
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000011",
+   "name": "Configure Voice Agent",
+   "type": "n8n-nodes-base.function",
+   "typeVersion": 1,
+   "position": [
+    960,
+    240
+   ]
+  },
+  {
+   "parameters": {
+    "method": "PUT",
+    "url": "=https://services.leadconnectorhq.com/contacts/{{$json.contactId}}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "REDACTED_TOKEN"
+      },
+      {
+       "name": "Version",
+       "value": "2021-07-28"
+      }
+     ]
+    },
+    "sendBody": true,
+    "options": {},
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({\n  tags: ['website-lead', 'service-' + ($json.service || 'general'), 'intake-pending', 'voice-provisioned']\n}) }}"
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000012",
+   "name": "Update GHL - Voice Config",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 3,
+   "position": [
+    1200,
+    240
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "boolean": [
+      {
+       "value1": "={{$json.doChatbot}}",
+       "value2": true
+      }
+     ]
+    }
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000020",
+   "name": "IF Chatbot",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 1,
+   "position": [
+    720,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "functionCode": "const input = items[0].json;\nconst business = input.business;\nconst businessSlug = input.businessSlug;\nconst firstName = input.firstName;\n\nconst chatConfig = {\n  businessName: business,\n  businessSlug: businessSlug,\n  greeting: `Hi! Welcome to ${business}. I'm your AI assistant. How can I help you today?`,\n  brandColor: '#2563EB',\n  position: 'bottom-right',\n  avatarUrl: '',\n  offlineMessage: `Thanks for reaching out to ${business}! We'll get back to you shortly.`,\n  collectEmail: true,\n  collectPhone: true,\n  operatingHours: {\n    enabled: false,\n    timezone: 'America/New_York'\n  },\n  systemPrompt: `You are a helpful AI chat assistant for ${business}. Help visitors learn about the business services, answer common questions, and collect their contact information if they're interested in learning more. Be friendly, professional, and concise.`\n};\n\nconst embedCode = `<!-- ${business} AI Chat Widget -->\\n<script>\\n  window.serviceHawkChat = {\\n    businessSlug: '${businessSlug}',\\n    brandColor: '${chatConfig.brandColor}',\\n    greeting: '${chatConfig.greeting.replace(/'/g, \"\\\\'\")}'\\n  };\\n</script>\\n<script src=\\\"https://servicehawkai.com/chat-widget.js\\\" async></script>`;\n\nconst result = { ...input };\nresult.chatConfig = chatConfig;\nresult.chatEmbedCode = embedCode;\nresult.provisionedServices = result.provisionedServices || {};\nresult.provisionedServices.chatbot = {\n  status: 'configured',\n  greeting: chatConfig.greeting,\n  brandColor: chatConfig.brandColor,\n  embedCodeReady: true,\n  configStored: true\n};\n\nreturn [{ json: result }];"
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000021",
+   "name": "Configure Chatbot",
+   "type": "n8n-nodes-base.function",
+   "typeVersion": 1,
+   "position": [
+    960,
+    480
+   ]
+  },
+  {
+   "parameters": {
+    "method": "PUT",
+    "url": "=https://services.leadconnectorhq.com/contacts/{{$json.contactId}}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "REDACTED_TOKEN"
+      },
+      {
+       "name": "Version",
+       "value": "2021-07-28"
+      }
+     ]
+    },
+    "sendBody": true,
+    "options": {},
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({\n  tags: ['website-lead', 'service-' + ($json.service || 'general'), 'intake-pending', 'chatbot-provisioned']\n}) }}"
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000022",
+   "name": "Update GHL - Chatbot Config",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 3,
+   "position": [
+    1200,
+    480
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "boolean": [
+      {
+       "value1": "={{$json.doReviews}}",
+       "value2": true
+      }
+     ]
+    }
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000030",
+   "name": "IF Reviews",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 1,
+   "position": [
+    720,
+    800
+   ]
+  },
+  {
+   "parameters": {
+    "functionCode": "const input = items[0].json;\nconst business = input.business;\nconst businessSlug = input.businessSlug;\nconst firstName = input.firstName;\n\nconst triggerTag = `${businessSlug}-job-complete`;\n\nconst smsTemplate = `Hi {{contact.firstName}}! Thanks for choosing ${business}. We'd love to hear about your experience. Could you take 30 seconds to leave us a review? {{reviewLink}} - It really helps us out! Thank you!`;\n\nconst emailTemplate = {\n  subject: `How was your experience with ${business}?`,\n  body: `Hi {{contact.firstName}},\\n\\nThank you for choosing ${business}! We hope you had a great experience.\\n\\nWe'd really appreciate it if you could take a moment to share your feedback. Your review helps other people find us and helps us keep improving.\\n\\n<a href=\\\"{{reviewLink}}\\\">Leave a Review</a>\\n\\nThank you for your time!\\n\\nBest regards,\\nThe ${business} Team`\n};\n\nconst reviewConfig = {\n  businessName: business,\n  businessSlug: businessSlug,\n  triggerTag: triggerTag,\n  delayAfterTag: '2h',\n  smsTemplate: smsTemplate,\n  emailTemplate: emailTemplate,\n  followUp: {\n    enabled: true,\n    delayDays: 3,\n    smsReminder: `Hey {{contact.firstName}}, just a friendly reminder - we'd love your feedback on ${business}! {{reviewLink}} Thanks!`\n  },\n  platforms: {\n    primary: 'google',\n    secondary: 'yelp'\n  }\n};\n\nconst result = { ...input };\nresult.reviewConfig = reviewConfig;\nresult.provisionedServices = result.provisionedServices || {};\nresult.provisionedServices.reviews = {\n  status: 'configured',\n  triggerTag: triggerTag,\n  smsEnabled: true,\n  emailEnabled: true,\n  followUpEnabled: true,\n  configStored: true\n};\n\nreturn [{ json: result }];"
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000031",
+   "name": "Configure Reviews",
+   "type": "n8n-nodes-base.function",
+   "typeVersion": 1,
+   "position": [
+    960,
+    720
+   ]
+  },
+  {
+   "parameters": {
+    "method": "PUT",
+    "url": "=https://services.leadconnectorhq.com/contacts/{{$json.contactId}}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "REDACTED_TOKEN"
+      },
+      {
+       "name": "Version",
+       "value": "2021-07-28"
+      }
+     ]
+    },
+    "sendBody": true,
+    "options": {},
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({\n  tags: ['website-lead', 'service-' + ($json.service || 'general'), 'intake-pending', 'reviews-provisioned']\n}) }}"
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000032",
+   "name": "Update GHL - Reviews Config",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 3,
+   "position": [
+    1200,
+    720
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "d0a1b2c3-0001-4000-a555-010000040",
+   "name": "Voice NoOp",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1440,
+    340
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "d0a1b2c3-0001-4000-a555-010000041",
+   "name": "Chatbot NoOp",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1440,
+    560
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "d0a1b2c3-0001-4000-a555-010000042",
+   "name": "Reviews NoOp",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1440,
+    800
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "multiplex",
+    "mergeByFields": {},
+    "options": {}
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000050",
+   "name": "Merge All Results",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 2,
+   "position": [
+    1680,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "functionCode": "// Collect all provisioned service data from incoming items\nconst allItems = items;\n\n// Start with the first item as base\nlet result = { ...allItems[0].json };\nlet provisionedServices = {};\n\n// Merge provisionedServices from all items\nfor (const item of allItems) {\n  if (item.json.provisionedServices) {\n    provisionedServices = { ...provisionedServices, ...item.json.provisionedServices };\n  }\n  // Capture individual configs\n  if (item.json.voiceConfig) result.voiceConfig = item.json.voiceConfig;\n  if (item.json.chatConfig) result.chatConfig = item.json.chatConfig;\n  if (item.json.chatEmbedCode) result.chatEmbedCode = item.json.chatEmbedCode;\n  if (item.json.reviewConfig) result.reviewConfig = item.json.reviewConfig;\n}\n\nresult.provisionedServices = provisionedServices;\n\nconst serviceNames = Object.keys(provisionedServices);\nresult.summary = {\n  totalServicesProvisioned: serviceNames.length,\n  services: serviceNames,\n  allConfigured: serviceNames.every(s => provisionedServices[s].status === 'configured'),\n  provisionedAt: new Date().toISOString()\n};\n\nreturn [{ json: result }];"
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000051",
+   "name": "Summarize Provisioning",
+   "type": "n8n-nodes-base.function",
+   "typeVersion": 1,
+   "position": [
+    1920,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://localhost:5678/webhook/send-onboarding",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\n  \"firstName\": \"{{$json.firstName}}\",\n  \"lastName\": \"{{$json.lastName}}\",\n  \"email\": \"{{$json.email}}\",\n  \"phone\": \"{{$json.phone}}\",\n  \"business\": \"{{$json.business}}\",\n  \"businessSlug\": \"{{$json.businessSlug}}\",\n  \"contactId\": \"{{$json.contactId}}\",\n  \"provisionedServices\": {{JSON.stringify($json.provisionedServices)}},\n  \"summary\": {{JSON.stringify($json.summary)}}\n}",
+    "options": {}
+   },
+   "id": "d0a1b2c3-0001-4000-a555-010000052",
+   "name": "Trigger Onboarding",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 3,
+   "position": [
+    2160,
+    560
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://localhost:5678/webhook/log-to-clickup",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\n  \"eventType\": \"provisioning\",\n  \"taskName\": \"Provisioned: {{ $json.business }} ({{ $json.summary.services.join(', ') }})\",\n  \"description\": \"**Service provisioning complete**\\n\\n- **Business:** {{ $json.business }}\\n- **Contact:** {{ $json.firstName }} {{ $json.lastName }}\\n- **Email:** {{ $json.email }}\\n- **Services:** {{ $json.summary.services.join(', ') }}\\n- **Total Services:** {{ $json.summary.totalServicesProvisioned }}\\n- **All Configured:** {{ $json.summary.allConfigured }}\\n- **Provisioned At:** {{ $json.summary.provisionedAt }}\",\n  \"status\": \"complete\",\n  \"priority\": 3,\n  \"tags\": [\"provisioning\"],\n  \"contactName\": \"{{ $json.firstName }} {{ $json.lastName }}\",\n  \"contactEmail\": \"{{ $json.email }}\"\n}",
+    "options": {
+     "timeout": 10000
+    }
+   },
+   "id": "clickup-log-d-001",
+   "name": "Log to ClickUp",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2160,
+    760
+   ],
+   "continueOnFail": true,
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Webhook - Provision Service": {
+   "main": [
+    [
+     {
+      "node": "Determine Services",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Determine Services": {
+   "main": [
+    [
+     {
+      "node": "IF Voice",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "IF Chatbot",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "IF Reviews",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "IF Voice": {
+   "main": [
+    [
+     {
+      "node": "Configure Voice Agent",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Voice NoOp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Configure Voice Agent": {
+   "main": [
+    [
+     {
+      "node": "Update GHL - Voice Config",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Update GHL - Voice Config": {
+   "main": [
+    [
+     {
+      "node": "Voice NoOp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "IF Chatbot": {
+   "main": [
+    [
+     {
+      "node": "Configure Chatbot",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Chatbot NoOp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Configure Chatbot": {
+   "main": [
+    [
+     {
+      "node": "Update GHL - Chatbot Config",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Update GHL - Chatbot Config": {
+   "main": [
+    [
+     {
+      "node": "Chatbot NoOp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "IF Reviews": {
+   "main": [
+    [
+     {
+      "node": "Configure Reviews",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Reviews NoOp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Configure Reviews": {
+   "main": [
+    [
+     {
+      "node": "Update GHL - Reviews Config",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Update GHL - Reviews Config": {
+   "main": [
+    [
+     {
+      "node": "Reviews NoOp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Voice NoOp": {
+   "main": [
+    [
+     {
+      "node": "Merge All Results",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Chatbot NoOp": {
+   "main": [
+    [
+     {
+      "node": "Merge All Results",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Reviews NoOp": {
+   "main": [
+    [
+     {
+      "node": "Merge All Results",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Merge All Results": {
+   "main": [
+    [
+     {
+      "node": "Summarize Provisioning",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Summarize Provisioning": {
+   "main": [
+    [
+     {
+      "node": "Trigger Onboarding",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Log to ClickUp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}

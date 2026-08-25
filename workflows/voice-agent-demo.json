@@ -1,0 +1,332 @@
+{
+ "name": "Voice Agent Demo",
+ "nodes": [
+  {
+   "parameters": {
+    "path": "redacted-path",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "65ea2785-bcc4-4d34-9e60-8efcb32d9149",
+   "webhookId": "redacted",
+   "name": "Serve Landing Page",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    208,
+    208
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const LANDING_HTML = \"<!DOCTYPE html><html lang=en><head><meta charset=UTF-8><meta name=viewport content=\\\"width=device-width,initial-scale=1\\\"><title>AI Voice Agent Demo | ServiceHawk AI</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Segoe UI,sans-serif;background:#0a0f1e;color:#e8e8e8}nav{background:rgba(10,15,30,.95);padding:15px 40px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,165,0,.2);position:sticky;top:0;z-index:100}.logo{font-size:1.3rem;font-weight:700;color:#fff}.logo span{color:#ff8c00}.nav-links a{color:#ccc;text-decoration:none;margin-left:25px;font-size:.9rem;transition:color .3s}.nav-links a:hover,.nav-links a.active{color:#ff8c00}.page{display:none}.page.active{display:block}.hero{background:linear-gradient(135deg,#0a0f1e,#1a2040,#0a0f1e);padding:80px 40px;text-align:center}.hero h1{font-size:3rem;font-weight:800;color:#fff;margin-bottom:20px;line-height:1.2}.hero h1 span{color:#ff8c00}.hero p{font-size:1.1rem;color:#aaa;margin-bottom:40px;max-width:600px;margin-left:auto;margin-right:auto}.demo-box{background:rgba(255,255,255,.03);border:1px solid rgba(255,140,0,.3);border-radius:16px;padding:40px;max-width:500px;margin:0 auto 60px}.demo-box h2{font-size:1.4rem;color:#ff8c00;margin-bottom:8px}.demo-box p{color:#999;font-size:.9rem;margin-bottom:25px}.form-row{display:flex;flex-direction:column;gap:12px;margin-bottom:20px}.form-row input{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:14px 16px;color:#fff;font-size:1rem;outline:none;transition:border-color .3s}.form-row input:focus{border-color:#ff8c00}.form-row input::placeholder{color:#666}.btn-call{background:linear-gradient(135deg,#ff8c00,#ff6b00);color:#fff;border:none;border-radius:8px;padding:16px 40px;font-size:1.1rem;font-weight:700;cursor:pointer;width:100%;transition:all .3s}.btn-call:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(255,140,0,.4)}.btn-call:disabled{opacity:.6;cursor:not-allowed;transform:none}.status-msg{text-align:center;padding:10px;border-radius:6px;font-size:.9rem;margin-top:10px;display:none}.status-msg.show{display:block}.status-msg.calling{background:rgba(255,140,0,.1);color:#ff8c00;border:1px solid rgba(255,140,0,.3)}.status-msg.success{background:rgba(0,200,100,.1);color:#00c864;border:1px solid rgba(0,200,100,.3)}.status-msg.error{background:rgba(255,60,60,.1);color:#ff4444;border:1px solid rgba(255,60,60,.3)}.live-panel{display:none;max-width:900px;margin:0 auto 60px;padding:0 20px}.live-panel.active{display:block}.live-panel h3{text-align:center;color:#ff8c00;font-size:1.3rem;margin-bottom:20px;display:flex;align-items:center;justify-content:center;gap:8px}.pulse-dot{width:10px;height:10px;border-radius:50%;background:#ff4444;animation:pulse 1s infinite}@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}.panel-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:700px){.panel-grid{grid-template-columns:1fr}}.transcript-box,.calendar-box{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:20px}.transcript-box h4,.calendar-box h4{font-size:.85rem;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:8px}#transcriptContent{height:280px;overflow-y:auto;font-size:.88rem;line-height:1.7}.msg{margin-bottom:10px;padding:8px 12px;border-radius:6px;animation:fadeIn .3s ease}@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}.msg.agent{background:rgba(255,140,0,.1);border-left:3px solid #ff8c00}.msg.user{background:rgba(100,100,255,.1);border-left:3px solid #6464ff}.msg .speaker{font-size:.75rem;color:#888;margin-bottom:3px;font-weight:600;text-transform:uppercase}.msg .text{color:#ddd}#calendarContent{height:280px;overflow-y:auto}.cal-status{text-align:center;color:#666;font-size:.9rem;padding:20px}.appt-card{background:rgba(0,200,100,.08);border:1px solid rgba(0,200,100,.3);border-radius:8px;padding:15px;animation:fadeIn .5s ease}.appt-card .appt-title{font-weight:700;color:#00c864;font-size:1rem;margin-bottom:8px}.appt-card .appt-detail{font-size:.85rem;color:#aaa;margin-bottom:4px;display:flex;gap:8px}.appt-card .appt-detail span:first-child{color:#888;min-width:50px}.cal-row{display:flex;gap:4px;margin-bottom:4px}.cal-cell{width:30px;height:28px;border-radius:4px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:.7rem;color:#666;transition:all .3s}.cal-cell.today{border-color:rgba(255,140,0,.5);color:#ff8c00}.cal-cell.booked{background:rgba(0,200,100,.2);border-color:rgba(0,200,100,.5);color:#00c864;font-weight:700}.sms-toast{background:rgba(0,200,100,.1);border:1px solid rgba(0,200,100,.3);border-radius:8px;padding:12px 15px;margin-top:12px;display:none;animation:fadeIn .3s ease}.sms-toast.show{display:block}.sms-toast .sms-title{font-size:.75rem;color:#888;margin-bottom:4px}.sms-toast .sms-text{font-size:.85rem;color:#00c864}.section{padding:80px 40px}.section-title{text-align:center;font-size:2rem;font-weight:700;margin-bottom:12px}.section-sub{text-align:center;color:#999;margin-bottom:50px}.how-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:25px;max-width:900px;margin:0 auto}.how-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:25px;text-align:center}.how-card .icon{font-size:2.5rem;margin-bottom:12px}.how-card h3{font-size:1rem;font-weight:700;color:#fff;margin-bottom:8px}.how-card p{font-size:.85rem;color:#888;line-height:1.6}.req-list{max-width:600px;margin:0 auto}.req-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05)}.req-icon{width:32px;height:32px;border-radius:50%;background:rgba(255,140,0,.1);border:1px solid rgba(255,140,0,.3);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}.req-text{font-size:.9rem;color:#ccc}.price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:25px;max-width:900px;margin:0 auto}.price-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:30px;text-align:center;transition:all .3s}.price-card.featured{border-color:#ff8c00;background:rgba(255,140,0,.05)}.price-card h3{font-size:1.1rem;color:#aaa;margin-bottom:15px}.price-card .price{font-size:2.5rem;font-weight:800;color:#fff;margin-bottom:5px}.price-card .price span{font-size:1rem;color:#888;font-weight:400}.price-card .price-sub{font-size:.85rem;color:#888;margin-bottom:20px}.price-card ul{list-style:none;margin-bottom:25px;text-align:left}.price-card ul li{padding:6px 0;font-size:.88rem;color:#bbb;display:flex;align-items:center;gap:8px}.price-card ul li::before{content:\\\"\\\";color:#ff8c00;font-weight:700}.btn-price{background:linear-gradient(135deg,#ff8c00,#ff6b00);color:#fff;border:none;border-radius:8px;padding:14px 30px;font-size:.95rem;font-weight:700;cursor:pointer;width:100%;transition:all .3s}.btn-price:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,140,0,.4)}.footer{text-align:center;padding:40px;background:rgba(0,0,0,.3);color:#555;font-size:.85rem;border-top:1px solid rgba(255,255,255,.05)}@media(max-width:768px){.nav-links{display:none!important}.hero h1,.section-title{font-size:1.8rem!important}.hero p{font-size:1rem!important}body{overflow-x:hidden}}*{-webkit-tap-highlight-color:transparent;touch-action:manipulation}img{max-width:100%;height:auto}#sh-cta{display:none;padding:28px 16px 32px;background:linear-gradient(180deg,rgba(6,182,212,0.06) 0%,rgba(3,7,18,0.9) 100%);border-top:2px solid rgba(6,182,212,0.35);text-align:center;position:relative}#sh-cta h2{color:#fff;font-size:1.35rem;font-weight:800;margin:0 0 8px;line-height:1.3}#sh-cta p{color:#94a3b8;font-size:.9rem;margin:0 0 22px;line-height:1.5}.sh-btn-primary{display:block;width:100%;max-width:380px;margin:0 auto 12px;padding:17px 20px;background:linear-gradient(135deg,#06b6d4,#0891b2);color:#030712;border-radius:14px;font-weight:800;font-size:1.05rem;text-decoration:none;box-sizing:border-box;letter-spacing:-.01em;box-shadow:0 0 28px rgba(6,182,212,0.35)}.sh-btn-secondary{display:block;width:100%;max-width:380px;margin:0 auto 18px;padding:14px 20px;border:1.5px solid rgba(6,182,212,0.4);color:#06b6d4;border-radius:14px;font-weight:600;font-size:.95rem;text-decoration:none;box-sizing:border-box;background:transparent}.sh-retry{display:inline-block;margin-top:4px;padding:8px 20px;border:1px solid rgba(255,255,255,0.15);color:#64748b;border-radius:8px;font-size:.82rem;background:transparent;cursor:pointer;text-decoration:none}</style></head><body><nav><div class=logo>Service<span>Hawk</span> AI</div><div  class=nav-links><a href=# onclick=\\\"showPage('demo');return false;\\\" <a href=/ >Home</a>class=active id=nav-demo>Live Demo</a><a href=# onclick=\\\"showPage('how');return false;\\\" id=nav-how>How It Works</a><a href=# onclick=\\\"showPage('pricing');return false;\\\" id=nav-pricing>Pricing</a><a href=# onclick=\\\"showPage('start');return false;\\\" id=nav-start>Get Started</a></div></nav><div id=page-demo class=\\\"page active\\\"><div class=hero><h1>Watch Our <span>AI Voice Agent</span><br>Call You Right Now</h1><p>Enter your info below and Bella, our AI agent, will call your phone in seconds. Experience the future of customer service live.</p><div class=demo-box><h2>Try It Free</h2><p>No commitment. Just enter your info and answer your phone.</p><div class=form-row><input type=text id=nameInput placeholder=\\\"Your Full Name\\\" /><input type=tel id=phoneInput placeholder=\\\"Your Phone Number (e.g555-0100)\\\" /><input type=email id=emailInput placeholder=\\\"Your Email (for appointment confirmation)\\\" /></div><button class=btn-call id=callBtn onclick=initiateCall()>Call Me Now - It is Free</button><div class=status-msg id=statusMsg></div></div></div><div class=live-panel id=livePanel><h3><span class=pulse-dot id=pulseDot></span> Live Call in Progress</h3><style>.live-panel{display:none;background:linear-gradient(135deg,#0d1b2e,#1a2a4a);border:1px solid #f97316;border-radius:16px;padding:32px;margin:32px auto;max-width:900px}.live-panel h3{color:#f97316;font-size:1.4rem;margin-bottom:24px;display:flex;align-items:center;gap:10px}.pulse-dot{width:12px;height:12px;border-radius:50%;background:#22c55e;display:inline-block;animation:pulse 1.5s infinite}@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}.panel-cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}@media(max-width:700px){.panel-cols{grid-template-columns:1fr}}.panel-box{background:rgba(255,255,255,.05);border:1px solid rgba(249,115,22,.3);border-radius:12px;padding:20px;min-height:220px}.panel-box h4{color:#f97316;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px;border-bottom:1px solid rgba(249,115,22,.2);padding-bottom:8px}#transcriptContent{font-size:.9rem;line-height:1.7;color:#cbd5e1;max-height:220px;overflow-y:auto}#transcriptContent .line-bella{color:#f97316;margin:4px 0}#transcriptContent .line-human{color:#94a3b8;margin:4px 0}#transcriptContent .line-system{color:#64748b;font-style:italic;margin:4px 0;font-size:.8rem}.appt-container{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center}.appt-waiting{color:#64748b;font-size:.9rem;text-align:center}.appt-booking{display:none;width:100%;text-align:center}.appt-date-card{background:linear-gradient(135deg,#1e3a5f,#0f2744);border:2px solid #f97316;border-radius:16px;padding:24px;margin-bottom:16px;animation:slideIn .6s ease-out}@keyframes slideIn{from{opacity:0;transform:translateY(-30px) scale(.8)}to{opacity:1;transform:translateY(0) scale(1)}}.appt-month{font-size:.85rem;color:#f97316;text-transform:uppercase;letter-spacing:.15em;margin-bottom:4px}.appt-day{font-size:4rem;font-weight:900;color:#fff;line-height:1;margin:4px 0}.appt-weekday{font-size:1rem;color:#94a3b8;margin-bottom:8px}.appt-time{font-size:1.3rem;color:#f97316;font-weight:700}.appt-badge{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;padding:12px 24px;border-radius:50px;font-size:1rem;font-weight:700;display:inline-flex;align-items:center;gap:8px;animation:badgePop .5s ease-out .4s both;box-shadow:0 0 30px rgba(34,197,94,.4)}@keyframes badgePop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}.appt-name{color:#cbd5e1;font-size:.95rem;margin-top:8px}</style><div class=panel-cols><div class=panel-box><h4>Live Transcript</h4><div id=transcriptContent><div class=line-system>Waiting for call to connect...</div></div></div><div class=panel-box><h4>Calendar Booking</h4><div class=appt-container><div class=appt-waiting id=apptWaiting>Listening for appointment booking...</div><div class=appt-booking id=apptBooking><div class=appt-date-card><div class=appt-month id=apptMonth>MARCH</div><div class=appt-day id=apptDay>15</div><div class=appt-weekday id=apptWeekday>Wednesday</div><div class=appt-time id=apptTime>2:00 PM</div></div><div class=appt-badge>&#10003; Appointment Booked!</div><div class=appt-name id=apptName></div></div></div></div></div><script>var _sessId=\"\",_pollT=null,_lastMsg=0,_apptShown=false;function showLivePanel(sid){_sessId=sid;_lastMsg=0;_apptShown=false;document.getElementById(\"livePanel\").style.display=\"block\";document.getElementById(\"transcriptContent\").innerHTML=\"<div class=line-system>Call connecting...</div>\";document.getElementById(\"apptWaiting\").style.display=\"flex\";document.getElementById(\"apptBooking\").style.display=\"none\";_pollT=setInterval(pollEvents,4000);}function stopPolling(){if(_pollT){clearInterval(_pollT);_pollT=null;}}function addLine(cls,text){var d=document.getElementById(\"transcriptContent\");var el=document.createElement(\"div\");el.className=cls;el.textContent=text;d.appendChild(el);d.scrollTop=d.scrollHeight;}function showBooking(month,day,weekday,time,name){if(_apptShown)return;_apptShown=true;document.getElementById(\"apptWaiting\").style.display=\"none\";document.getElementById(\"apptMonth\").textContent=month;document.getElementById(\"apptDay\").textContent=day;document.getElementById(\"apptWeekday\").textContent=weekday;document.getElementById(\"apptTime\").textContent=time;document.getElementById(\"apptName\").textContent=name?\"For: \"+name:\"\";document.getElementById(\"apptBooking\").style.display=\"block\";}async function pollEvents(){if(!_sessId)return;try{var r=await fetch(\"/webhook/voice-demo-events?sessionId=\"+_sessId+\"&after=\"+_lastMsg);var d=await r.json();if(d.events&&d.events.length){d.events.forEach(function(e){_lastMsg=Math.max(_lastMsg,(e.counter||0)+1);if(e.type===\"transcript\"&&e.transcript){var lines=e.transcript.split(\"\\n\");document.getElementById(\"transcriptContent\").innerHTML=\"\";lines.forEach(function(l){if(!l.trim())return;var lw=l.toLowerCase();if(lw.startsWith(\"agent:\")||lw.startsWith(\"bella:\")){addLine(\"line-bella\",l);}else if(lw.startsWith(\"user:\")||lw.startsWith(\"human:\")){addLine(\"line-human\",l);}else{addLine(\"line-bella\",l);}});}if(e.type===\"appointment\"){var dt=e.date?new Date(e.date):new Date();var mo=[\"January\",\"February\",\"March\",\"April\",\"May\",\"June\",\"July\",\"August\",\"September\",\"October\",\"November\",\"December\"];var dy=[\"Sunday\",\"Monday\",\"Tuesday\",\"Wednesday\",\"Thursday\",\"Friday\",\"Saturday\"];var h=dt.getHours();var ap=h>=12?\"PM\":\"AM\";h=h%12||12;var mn=dt.getMinutes().toString().padStart(2,\"0\");showBooking(mo[dt.getMonth()],dt.getDate(),dy[dt.getDay()],h+\":\"+mn+\" \"+ap,e.name||\"\");stopPolling();}if(e.type===\"call_ended\"){document.getElementById(\"pulseDot\").style.animation=\"none\";document.getElementById(\"pulseDot\").style.background=\"#ef4444\";stopPolling();var sc=document.getElementById(\"sh-cta\");if(sc)sc.style.display=\"block\";}});}}catch(err){}}window.showLivePanel=showLivePanel;</script></div></div></div><div id=sh-cta><h2>Ready to never miss another job?</h2><p>You just heard what Bella can do.<br>Imagine her answering every call for your business \u2014 24/7.</p><a class=sh-btn-primary href=https://servicehawkai.com/pricing>See Plans &amp; Pricing \u2192</a><a class=sh-btn-secondary href=https://servicehawkai.com>Learn More About ServiceHawk AI</a><button class=sh-retry onclick=\"location.reload()\">\u21bb Try the Demo Again</button></div><footer class=footer><p>2026 ServiceHawk AI. All rights reserved.</p></footer><script>var sessionId=Math.random().toString(36).substr(2,9);var eventPoll=null;var callActive=false;function showPage(p){document.querySelectorAll(\\\".page\\\").forEach(function(el){el.classList.remove(\\\"active\\\");});document.getElementById(\\\"page-\\\"+p).classList.add(\\\"active\\\");document.querySelectorAll(\\\".nav-links a\\\").forEach(function(a){a.classList.remove(\\\"active\\\");});var nav=document.getElementById(\\\"nav-\\\"+p);if(nav)nav.classList.add(\\\"active\\\");window.scrollTo(0,0);}function showPageByName(p){showPage(p);}function setStatus(msg,type){var el=document.getElementById(\\\"statusMsg\\\");el.textContent=msg;el.className=\\\"status-msg show \\\"+type;}function initiateCall(){var name=document.getElementById(\\\"nameInput\\\").value.trim();var phone=document.getElementById(\\\"phoneInput\\\").value.trim().replace(/[^0-9]/g,\\\"\\\");var email=document.getElementById(\\\"emailInput\\\").value.trim();if(!name){setStatus(\\\"Please enter your name\\\",\\\"error\\\");return;}if(phone.length<10){setStatus(\\\"Please enter a valid 10-digit phone number\\\",\\\"error\\\");return;}var btn=document.getElementById(\\\"callBtn\\\");btn.disabled=true;btn.textContent=\\\"Connecting...\\\";setStatus(\\\"Initiating call... Bella will call you in a few seconds!\\\",\\\"calling\\\");sessionId=Math.random().toString(36).substr(2,9);fetch(\\\"/webhook/voice-demo-call\\\",{method:\\\"POST\\\",headers:{\\\"Content-Type\\\":\\\"application/json\\\"},body:JSON.stringify({name:name,phone:phone,email:email,sessionId:sessionId})}).then(function(r){return r.json();}).then(function(d){if(d.success!==false){setStatus(\\\"Call initiated! Answer your phone - Bella is calling now!\\\",\\\"success\\\");btn.textContent=\\\"Call in Progress...\\\";showLivePanel();startPolling();}else{setStatus(\\\"Error: \\\"+(d.message||\\\"Could not connect\\\"),\\\"error\\\");btn.disabled=false;btn.textContent=\\\"Call Me Now - It is Free\\\";}}).catch(function(){setStatus(\\\"Connection error. Please try again.\\\",\\\"error\\\");btn.disabled=false;btn.textContent=\\\"Call Me Now - It is Free\\\";});}function showLivePanel(){var panel=document.getElementById(\\\"livePanel\\\");panel.classList.add(\\\"active\\\");panel.scrollIntoView({behavior:\\\"smooth\\\",block:\\\"start\\\"});document.getElementById(\\\"transcriptContent\\\").innerHTML=\\\"\\\";document.getElementById(\\\"calendarContent\\\").innerHTML=\\\"<div class=cal-status>Listening for appointment booking...</div><div id=calAnim></div>\\\";renderMiniCal();callActive=true;}function renderMiniCal(){var now=new Date();var day=now.getDate();var days=[\\\"S\\\",\\\"M\\\",\\\"T\\\",\\\"W\\\",\\\"T\\\",\\\"F\\\",\\\"S\\\"];var html=\\\"<div style=margin-top:15px>\\\";html+=\\\"<div class=cal-row>\\\"+days.map(function(d){return \\\"<div class=cal-cell style=background:transparent;border:none;color:#666;font-size:.7rem>\\\"+d+\\\"</div>\\\";}).join(\\\"\\\")+\\\"</div>\\\";var start=new Date(now.getFullYear(),now.getMonth(),1).getDay();var cells=[];for(var i=0;i<start;i++)cells.push(null);for(var i=1;i<=28;i++)cells.push(i);for(var r=0;r<Math.ceil(cells.length/7);r++){html+=\\\"<div class=cal-row>\\\";for(var c=0;c<7;c++){var d=cells[r*7+c];if(d){var cls=\\\"cal-cell\\\"+(d===day?\\\" today\\\":\\\"\\\");html+='<div class=\\\"'+cls+'\\\" id=\\\"cal-day-'+d+'\\\">'+d+'</div>';}else{html+=\\\"<div style=width:30px;height:28px></div>\\\";}}html+=\\\"</div>\\\";}html+=\\\"</div>\\\";var anim=document.getElementById(\\\"calAnim\\\");if(anim)anim.innerHTML=html;}function startPolling(){if(eventPoll)clearInterval(eventPoll);var lastId=0;eventPoll=setInterval(function(){fetch(\\\"/webhook/voice-demo-events?sessionId=\\\"+sessionId+\\\"&after=\\\"+lastId).then(function(r){return r.json();}).then(function(data){if(data.events&&data.events.length>0){data.events.forEach(function(evt){if(evt.id>lastId)lastId=evt.id;handleEvent(evt);});}}).catch(function(){});},1500);setTimeout(function(){if(eventPoll)clearInterval(eventPoll);if(callActive){addTranscript(\\\"system\\\",\\\"Call ended.\\\");callActive=false;var btn=document.getElementById(\\\"callBtn\\\");btn.disabled=false;btn.textContent=\\\"Call Me Again\\\";}},300000);}function handleEvent(evt){if(evt.type===\\\"transcript\\\"){addTranscript(evt.speaker||\\\"agent\\\",evt.text);}else if(evt.type===\\\"appointment\\\"){showAppointment(evt);}else if(evt.type===\\\"call_end\\\"){callActive=false;addTranscript(\\\"system\\\",\\\"Call ended. Thank you!\\\");var btn=document.getElementById(\\\"callBtn\\\");btn.disabled=false;btn.textContent=\\\"Call Me Again\\\";if(eventPoll)clearInterval(eventPoll);}}function addTranscript(speaker,text){var box=document.getElementById(\\\"transcriptContent\\\");var div=document.createElement(\\\"div\\\");div.className=\\\"msg \\\"+(speaker===\\\"agent\\\"?\\\"agent\\\":speaker===\\\"user\\\"?\\\"user\\\":\\\"\\\");var label=speaker===\\\"agent\\\"?\\\"Bella (AI)\\\":speaker===\\\"user\\\"?\\\"You\\\":\\\"System\\\";div.innerHTML=\\\"<div class=speaker>\\\"+label+\\\"</div><div class=text>\\\"+text+\\\"</div>\\\";box.appendChild(div);box.scrollTop=box.scrollHeight;}function showAppointment(evt){var name=document.getElementById(\\\"nameInput\\\").value.trim()||evt.name||\\\"Customer\\\";var email=document.getElementById(\\\"emailInput\\\").value.trim()||evt.email||\\\"\\\";var cal=document.getElementById(\\\"calendarContent\\\");cal.innerHTML=\\\"<div class=appt-card><div class=appt-title>Appointment Booked!</div>\\\"+\\\"<div class=appt-detail><span>Name:</span>\\\"+name+\\\"</div>\\\"+\\\"<div class=appt-detail><span>Date:</span>\\\"+(evt.date||\\\"Scheduled\\\")+\\\"</div>\\\"+\\\"<div class=appt-detail><span>Time:</span>\\\"+(evt.time||\\\"As discussed\\\")+\\\"</div>\\\"+\\\"<div class=appt-detail><span>Type:</span>\\\"+(evt.service||\\\"Consultation\\\")+\\\"</div></div>\\\"+\\\"<div id=calAnim></div>\\\";renderMiniCal();if(evt.day){setTimeout(function(){var cell=document.getElementById(\\\"cal-day-\\\"+evt.day);if(cell)cell.className=\\\"cal-cell booked\\\";},300);}var phone=document.getElementById(\\\"phoneInput\\\").value.trim();var sms=document.getElementById(\\\"smsToast\\\");document.getElementById(\\\"smsText\\\").textContent=\\\"Sent to \\\"+phone+\\\": Appt confirmed \\\"+(evt.date||\\\"soon\\\")+\\\" \\\"+(evt.time||\\\"\\\");sms.classList.add(\\\"show\\\");if(email){var et=document.getElementById(\\\"emailToast\\\");document.getElementById(\\\"emailText\\\").textContent=\\\"Sent to \\\"+email+\\\": Calendar invite + confirmation\\\";et.classList.add(\\\"show\\\");}}</script></body></html>\"; return [{json:{html:LANDING_HTML}}];"
+   },
+   "id": "e22375bf-6a7a-46ab-a7e8-1a744892c2c2",
+   "name": "Build Landing HTML",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    432,
+    208
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.html }}",
+    "options": {
+     "responseCode": 200,
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/html; charset=utf-8"
+       }
+      ]
+     }
+    }
+   },
+   "id": "cc1b3ec7-6bf3-4327-9737-259814a4dd28",
+   "name": "Return HTML Page",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    640,
+    208
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "redacted-path",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "d2cc6036-34a2-4330-899a-5e4cfe38368c",
+   "webhookId": "redacted",
+   "name": "Trigger Call",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    208,
+    432
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "\nconst body = $input.first().json.body || $input.first().json;\nconst phone = body.phone || body.phoneNumber || '555-0100';\nconst name = body.name || 'Guest';\nconst email = body.email || '';\nconst sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2,6);\nconst staticData = $getWorkflowStaticData('global');\nif (!staticData.sessions) staticData.sessions = {};\nstaticData.sessions[sessionId] = { phone, name, email, events: [], eventCounter: 0, startedAt: Date.now(), status: 'initiated' };\nreturn [{json:{sessionId, phone, name, email, status: 'initiated'}}];\n"
+   },
+   "id": "c2e442ff-5236-48d7-99af-01231df0d221",
+   "name": "Process Call Request",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    432,
+    432
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "http://localhost:7890",
+    "sendBody": true,
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "phone",
+       "value": "={{ $json.phone }}"
+      },
+      {
+       "name": "name",
+       "value": "={{ $json.name }}"
+      },
+      {
+       "name": "email",
+       "value": "={{ $json.email }}"
+      },
+      {
+       "name": "sessionId",
+       "value": "={{ $json.sessionId }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "cec868ca-1719-4cd2-a556-355c32e96ae2",
+   "name": "Trigger GHL Voice Call",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4,
+   "position": [
+    640,
+    432
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={\"success\":true,\"sessionId\":\"{{ $json.sessionId }}\",\"message\":\"Call initiated\"}",
+    "options": {
+     "responseCode": 200
+    }
+   },
+   "id": "bb457596-d48c-4811-98ba-aec9cffbaa72",
+   "name": "Respond Call OK",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    864,
+    432
+   ]
+  },
+  {
+   "parameters": {
+    "path": "redacted-path",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "2fd76ff0-3a64-4b30-9cdd-ac8cb5d38927",
+   "webhookId": "redacted",
+   "name": "Events Poll",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    208,
+    640
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "\nconst qs = $input.first().json.query || {};\nconst sessionId = qs.sessionId;\nconst afterId = parseInt(qs.after || '0');\n\nconst staticData = $getWorkflowStaticData('global');\nconst sessions = staticData.sessions || {};\nconst sess = sessions[sessionId] || {events:[]};\nconst events = (sess.events || []).filter(e => (e.id||0) > afterId);\n\nreturn [{json:{events: events, sessionId: sessionId, total: (sess.events||[]).length}}];\n"
+   },
+   "id": "424f625a-c6ee-4033-bb2f-9aa05235177a",
+   "name": "Get Events",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    432,
+    640
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({events: $json.events, total: $json.total}) }}",
+    "options": {
+     "responseCode": 200
+    }
+   },
+   "id": "ae87b366-3537-4843-ab95-cdbeefe6e73a",
+   "name": "Respond Events",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    640,
+    640
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "redacted-path",
+    "responseMode": "responseNode",
+    "options": {
+     "rawBody": true
+    }
+   },
+   "id": "10b708a8-eee0-450e-be1b-2cfa0c1c953b",
+   "webhookId": "redacted",
+   "name": "Receive GHL Events",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    208,
+    864
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "\nconst body = $input.first().json.body || $input.first().json;\nconst sessionId = body.sessionId;\nconst eventType = body.type || body.event_type || 'unknown';\nconst eventData = body;\n\nconst staticData = $getWorkflowStaticData('global');\nif(!staticData.sessions) staticData.sessions = {};\nif(!staticData.sessions[sessionId]) {\n  staticData.sessions[sessionId] = {events:[], eventCounter:0, status:'active'};\n}\nconst sess = staticData.sessions[sessionId];\nif(!sess.events) sess.events = [];\nif(!sess.eventCounter) sess.eventCounter = 0;\nsess.eventCounter++;\nconst ev = {\n  id: sess.eventCounter,\n  type: eventType,\n  ...eventData,\n  receivedAt: Date.now()\n};\nsess.events.push(ev);\n\n// Keep only last 100 events per session\nif(sess.events.length > 100) sess.events = sess.events.slice(-100);\n\nreturn [{json:{ok: true, eventId: ev.id, sessionId: sessionId}}];\n"
+   },
+   "id": "6a4621ab-4155-452f-b48d-3072691e98f9",
+   "name": "Store Event",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    432,
+    864
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ok: true}) }}",
+    "options": {
+     "responseCode": 200
+    }
+   },
+   "id": "b12e790a-4747-49c5-92b0-3e04759c58b3",
+   "name": "Respond Update OK",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    640,
+    864
+   ]
+  }
+ ],
+ "connections": {
+  "Serve Landing Page": {
+   "main": [
+    [
+     {
+      "node": "Build Landing HTML",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Landing HTML": {
+   "main": [
+    [
+     {
+      "node": "Return HTML Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Trigger Call": {
+   "main": [
+    [
+     {
+      "node": "Process Call Request",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Process Call Request": {
+   "main": [
+    [
+     {
+      "node": "Respond Call OK",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Trigger GHL Voice Call",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Events Poll": {
+   "main": [
+    [
+     {
+      "node": "Get Events",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Get Events": {
+   "main": [
+    [
+     {
+      "node": "Respond Events",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Receive GHL Events": {
+   "main": [
+    [
+     {
+      "node": "Store Event",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Store Event": {
+   "main": [
+    [
+     {
+      "node": "Respond Update OK",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}
